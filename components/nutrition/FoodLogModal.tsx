@@ -1,6 +1,41 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { FoodItemData } from "@/lib/nutrition/engine";
-import { X, Search, Star, History, Sparkles, UtensilsCrossed, Globe } from "lucide-react";
+import type {
+  GoogleNutritionKey,
+  GoogleNutritionSource,
+  GoogleNutritionValues,
+} from "@/lib/nutrition/google-nutrition";
+import { X, Search, Star, History, Sparkles, UtensilsCrossed, Globe, ExternalLink } from "lucide-react";
+
+const MANUAL_NUTRIENT_FIELDS = [
+  { key: "calories", label: "Calories", unit: "kcal", required: true },
+  { key: "protein", label: "Protein", unit: "g", required: true },
+  { key: "carbs", label: "Carbs", unit: "g", required: true },
+  { key: "fat", label: "Fat", unit: "g", required: true },
+  { key: "fiber", label: "Fiber", unit: "g", required: false },
+] as const;
+
+const OPTIONAL_MANUAL_NUTRIENT_FIELDS = [
+  { key: "sugar", label: "Sugar", unit: "g" },
+  { key: "saturatedFat", label: "Saturated fat", unit: "g" },
+  { key: "sodium", label: "Sodium", unit: "mg" },
+  { key: "potassium", label: "Potassium", unit: "mg" },
+  { key: "calcium", label: "Calcium", unit: "mg" },
+  { key: "iron", label: "Iron", unit: "mg" },
+  { key: "magnesium", label: "Magnesium", unit: "mg" },
+  { key: "zinc", label: "Zinc", unit: "mg" },
+  { key: "vitaminA", label: "Vitamin A", unit: "mcg" },
+  { key: "vitaminC", label: "Vitamin C", unit: "mg" },
+  { key: "vitaminD", label: "Vitamin D", unit: "mcg" },
+  { key: "vitaminB12", label: "Vitamin B12", unit: "mcg" },
+  { key: "folate", label: "Folate", unit: "mcg" },
+] as const;
+
+const ALL_MANUAL_NUTRIENT_FIELDS = [
+  ...MANUAL_NUTRIENT_FIELDS,
+  ...OPTIONAL_MANUAL_NUTRIENT_FIELDS,
+];
+type ManualNutrientKey = (typeof ALL_MANUAL_NUTRIENT_FIELDS)[number]["key"];
 
 interface FoodLogModalProps {
   userId: string;
@@ -74,6 +109,31 @@ export const FoodLogModal: React.FC<FoodLogModalProps> = ({
   const [internetUnavailable, setInternetUnavailable] = useState(false);
   const [logError, setLogError] = useState<string | null>(null);
   const [isLogging, setIsLogging] = useState(false);
+  const [manualEntry, setManualEntry] = useState(false);
+  const [manualFoodName, setManualFoodName] = useState("");
+  const [googleLookupLoading, setGoogleLookupLoading] = useState(false);
+  const [googleLookupMessage, setGoogleLookupMessage] = useState<string | null>(null);
+  const [googleSources, setGoogleSources] = useState<GoogleNutritionSource[]>([]);
+  const [manualValues, setManualValues] = useState<Record<ManualNutrientKey, string>>({
+    calories: "",
+    protein: "",
+    carbs: "",
+    fat: "",
+    fiber: "",
+    sugar: "",
+    saturatedFat: "",
+    sodium: "",
+    potassium: "",
+    calcium: "",
+    iron: "",
+    magnesium: "",
+    zinc: "",
+    vitaminA: "",
+    vitaminC: "",
+    vitaminD: "",
+    vitaminB12: "",
+    folate: "",
+  });
   const [activeTab, setActiveTab] = useState<"search" | "nlp" | "recent" | "favorites" | "saved">(
     initialQuery ? "search" : "search"
   );
@@ -145,6 +205,123 @@ export const FoodLogModal: React.FC<FoodLogModalProps> = ({
     setSelectedFood(food);
     setQuantity(food.servingSize || 1);
     setUnit(food.servingUnit || "g");
+  };
+
+  const handleGoogleNutritionLookup = async () => {
+    const query = searchQuery.trim();
+    if (query.length < 2) return;
+
+    setManualFoodName(query);
+    setManualEntry(true);
+    setManualValues({
+      calories: "",
+      protein: "",
+      carbs: "",
+      fat: "",
+      fiber: "",
+      sugar: "",
+      saturatedFat: "",
+      sodium: "",
+      potassium: "",
+      calcium: "",
+      iron: "",
+      magnesium: "",
+      zinc: "",
+      vitaminA: "",
+      vitaminC: "",
+      vitaminD: "",
+      vitaminB12: "",
+      folate: "",
+    });
+    setGoogleLookupLoading(true);
+    setGoogleLookupMessage(null);
+    setGoogleSources([]);
+    setLogError(null);
+    try {
+      const response = await fetch(`/api/foods/nutrition-lookup?q=${encodeURIComponent(query)}`);
+      const result = (await response.json()) as {
+        values?: GoogleNutritionValues;
+        sources?: GoogleNutritionSource[];
+        error?: string;
+      };
+      if (!response.ok) throw new Error(result.error || "Google nutrition search failed.");
+
+      const values = result.values || {};
+      const populatedEntries = Object.entries(values).filter(
+        (entry): entry is [GoogleNutritionKey, number] =>
+          typeof entry[1] === "number" && Number.isFinite(entry[1]) && entry[1] >= 0
+      );
+      setManualValues((previous) => ({
+        ...previous,
+        ...Object.fromEntries(populatedEntries.map(([key, value]) => [key, String(value)])),
+      }));
+      setGoogleSources(Array.isArray(result.sources) ? result.sources : []);
+      setGoogleLookupMessage(
+        populatedEntries.length > 0
+          ? `Found ${populatedEntries.length} value${populatedEntries.length === 1 ? "" : "s"}. Check the sources and serving size before logging.`
+          : "Google returned no nutrition values that could be safely recognized. You can enter them manually."
+      );
+    } catch (error) {
+      setGoogleLookupMessage(error instanceof Error ? error.message : "Google nutrition search failed.");
+    } finally {
+      setGoogleLookupLoading(false);
+    }
+  };
+
+  const handleUseManualFood = () => {
+    const name = manualFoodName.trim();
+    if (!name) {
+      setLogError("Enter a food name.");
+      return;
+    }
+
+    const hasMissingRequiredValue = MANUAL_NUTRIENT_FIELDS.some(
+      ({ key, required }) => required && manualValues[key].trim() === ""
+    );
+    if (hasMissingRequiredValue) {
+      setLogError("Enter calories, protein, carbs, and fat per 100 g.");
+      return;
+    }
+
+    const hasInvalidValue = ALL_MANUAL_NUTRIENT_FIELDS.some(({ key }) => {
+      const value = manualValues[key].trim();
+      return value !== "" && (!Number.isFinite(Number(value)) || Number(value) < 0);
+    });
+    if (hasInvalidValue) {
+      setLogError("Nutrition values must be valid non-negative numbers.");
+      return;
+    }
+
+    const food: FoodItemData = {
+      id: `manual-${crypto.randomUUID()}`,
+      name,
+      category: "General",
+      servingSize: 100,
+      servingUnit: "g",
+      calories: Number(manualValues.calories),
+      protein: Number(manualValues.protein),
+      carbs: Number(manualValues.carbs),
+      fat: Number(manualValues.fat),
+      fiber: Number(manualValues.fiber) || 0,
+      sugar: Number(manualValues.sugar) || 0,
+      saturatedFat: Number(manualValues.saturatedFat) || 0,
+      sodium: Number(manualValues.sodium) || 0,
+      potassium: Number(manualValues.potassium) || 0,
+      calcium: Number(manualValues.calcium) || 0,
+      iron: Number(manualValues.iron) || 0,
+      magnesium: Number(manualValues.magnesium) || 0,
+      zinc: Number(manualValues.zinc) || 0,
+      vitaminA: Number(manualValues.vitaminA) || 0,
+      vitaminC: Number(manualValues.vitaminC) || 0,
+      vitaminD: Number(manualValues.vitaminD) || 0,
+      vitaminB12: Number(manualValues.vitaminB12) || 0,
+      folate: Number(manualValues.folate) || 0,
+    };
+    setSelectedFood(food);
+    setQuantity(100);
+    setUnit("g");
+    setManualEntry(false);
+    setLogError(null);
   };
 
   const handleConfirmLog = async () => {
@@ -357,6 +534,58 @@ export const FoodLogModal: React.FC<FoodLogModalProps> = ({
                       No foods found online. Try a different name (e.g. &quot;basmati rice&quot;).
                     </span>
                   )}
+                  {searchQuery.trim().length >= 2 && (
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+                      <a
+                        href={`https://www.google.com/search?q=${encodeURIComponent(`${searchQuery.trim()} nutrition facts per 100g`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 text-slate-300 hover:border-slate-500 hover:text-white"
+                      >
+                        Search Google <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={handleGoogleNutritionLookup}
+                        disabled={googleLookupLoading}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-violet-500/20 px-3 py-2 font-semibold text-violet-200 hover:bg-violet-500/30 disabled:cursor-wait disabled:opacity-60"
+                      >
+                        {googleLookupLoading ? "Searching Google..." : "Auto-fill from Google"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setManualFoodName(searchQuery.trim());
+                          setManualEntry(true);
+                          setManualValues({
+                            calories: "",
+                            protein: "",
+                            carbs: "",
+                            fat: "",
+                            fiber: "",
+                            sugar: "",
+                            saturatedFat: "",
+                            sodium: "",
+                            potassium: "",
+                            calcium: "",
+                            iron: "",
+                            magnesium: "",
+                            zinc: "",
+                            vitaminA: "",
+                            vitaminC: "",
+                            vitaminD: "",
+                            vitaminB12: "",
+                            folate: "",
+                          });
+                          setGoogleLookupMessage(null);
+                          setLogError(null);
+                        }}
+                        className="rounded-lg bg-emerald-500/15 px-3 py-2 font-semibold text-emerald-300 hover:bg-emerald-500/25"
+                      >
+                        Enter nutrition manually
+                      </button>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <>
@@ -395,6 +624,102 @@ export const FoodLogModal: React.FC<FoodLogModalProps> = ({
                 </>
               )}
             </div>
+            {manualEntry && (
+              <div className="mt-3 space-y-3 rounded-xl border border-slate-700 bg-slate-800/60 p-3">
+                <div>
+                  <h4 className="text-sm font-semibold text-white">Food nutrition per 100 g</h4>
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    Google may return incomplete values or values for a different serving. Verify them against the linked sources before logging.
+                  </p>
+                </div>
+                {googleLookupMessage && (
+                  <p className="text-xs text-slate-300" role="status" aria-live="polite">
+                    {googleLookupMessage}
+                  </p>
+                )}
+                {googleSources.length > 0 && (
+                  <ul className="space-y-1 text-[11px]">
+                    {googleSources.map((source) => (
+                      <li key={source.url}>
+                        <a
+                          href={source.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-violet-300 hover:text-violet-200"
+                        >
+                          {source.title} <ExternalLink className="h-3 w-3 shrink-0" />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <label className="block text-[11px] font-semibold text-slate-300">
+                  Food name
+                  <input
+                    value={manualFoodName}
+                    onChange={(event) => setManualFoodName(event.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                  />
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {MANUAL_NUTRIENT_FIELDS.map(({ key, label, unit: fieldUnit, required }) => (
+                    <label key={key} className="text-[11px] font-semibold text-slate-300">
+                      {label} ({fieldUnit}){required ? " *" : ""}
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        inputMode="decimal"
+                        value={manualValues[key]}
+                        onChange={(event) =>
+                          setManualValues((values) => ({ ...values, [key]: event.target.value }))
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                      />
+                    </label>
+                  ))}
+                </div>
+                <details className="text-[11px]">
+                  <summary className="cursor-pointer font-semibold text-slate-300">
+                    Add vitamins and minerals (optional)
+                  </summary>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {OPTIONAL_MANUAL_NUTRIENT_FIELDS.map(({ key, label, unit: fieldUnit }) => (
+                      <label key={key} className="font-semibold text-slate-300">
+                        {label} ({fieldUnit})
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          inputMode="decimal"
+                          value={manualValues[key]}
+                          onChange={(event) =>
+                            setManualValues((values) => ({ ...values, [key]: event.target.value }))
+                          }
+                          className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </details>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setManualEntry(false)}
+                    className="flex-1 rounded-lg border border-slate-700 py-2 text-xs font-semibold text-slate-300 hover:text-white"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleUseManualFood}
+                    className="flex-1 rounded-lg bg-emerald-500 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+                  >
+                    Use nutrition
+                  </button>
+                </div>
+              </div>
+            )}
           </>
         )}
 
