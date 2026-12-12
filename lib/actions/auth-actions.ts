@@ -43,6 +43,17 @@ const FALLBACK_MODULES = [
     updatedAt: new Date().toISOString(),
     accessStatus: "unauthenticated" as const,
   },
+  {
+    id: "fallback-hockey-coach",
+    slug: "hockey-coach",
+    title: "Hockey Coaching",
+    description: "Keep player records and plan field hockey strategies on an interactive board.",
+    icon: "Swords",
+    href: "/hockey-coach",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    accessStatus: "unauthenticated" as const,
+  },
 ];
 
 export async function getFallbackModuleStatuses(session: any) {
@@ -52,7 +63,7 @@ export async function getFallbackModuleStatuses(session: any) {
       if (role === "admin") {
         return { ...module, accessStatus: "approved" as const };
       }
-      if (module.slug === "calorie-calculator" || module.slug === "nutrition") {
+      if (module.slug === "calorie-calculator" || module.slug === "nutrition" || module.slug === "hockey-coach") {
         return { ...module, accessStatus: "approved" as const };
       }
       return { ...module, accessStatus: module.slug === "clients" ? "unauthenticated" as const : "not_requested" as const };
@@ -241,7 +252,7 @@ export async function getUserModuleStatuses() {
     return modules
       .filter((m) => m.slug !== "clients" && m.title?.toLowerCase() !== "clients")
       .map((m) => {
-        if (m.slug === "calorie-calculator" || m.slug === "nutrition") {
+        if (m.slug === "calorie-calculator" || m.slug === "nutrition" || m.slug === "hockey-coach") {
           return {
             ...m,
             accessStatus: "approved" as const,
@@ -276,6 +287,10 @@ export async function checkUserModuleAccess(moduleSlug: string) {
     const role = (session.user as any).role;
     if (role === "admin") {
       return { authorized: true, role: "admin" };
+    }
+
+    if (moduleSlug === "hockey-coach") {
+      return { authorized: true, role: "user" };
     }
 
     // Client Management is admin-only.

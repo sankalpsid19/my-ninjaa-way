@@ -124,6 +124,13 @@ async function main() {
       icon: "🔥",
       href: "/calorie-calculator",
     },
+    {
+      slug: "hockey-coach",
+      title: "Hockey Coaching",
+      description: "Keep player records and plan field hockey strategies on an interactive board.",
+      icon: "Swords",
+      href: "/hockey-coach",
+    },
   ];
 
   for (const mod of defaultModules) {

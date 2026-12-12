@@ -66,6 +66,7 @@ model User {
   nutritionLogs       Meal[]
   favoriteFoods       FavoriteFood[]
   savedMeals          SavedMeal[]
+  hockeyPlayers       HockeyPlayer[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 }
@@ -220,5 +221,34 @@ model PasswordResetToken {
   createdAt DateTime @default(now())
 
   @@index([email])
+}
+
+model HockeyPlayer {
+  id           String         @id @default(uuid())
+  coachId      String
+  coach        User           @relation(fields: [coachId], references: [id], onDelete: Cascade)
+  name         String
+  jerseyNumber String?
+  position     String?
+  team         String?
+  notes        String         @default("")
+  tactics      HockeyTactic[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([coachId, updatedAt])
+}
+
+model HockeyTactic {
+  id          String       @id @default(uuid())
+  playerId    String
+  player      HockeyPlayer @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  title       String
+  description String       @default("")
+  board       Json
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([playerId, updatedAt])
 }
 

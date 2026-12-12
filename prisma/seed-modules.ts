@@ -25,6 +25,13 @@ async function main() {
       icon: "Users",
       href: "/clients",
     },
+    {
+      slug: "hockey-coach",
+      title: "Hockey Coaching",
+      description: "Keep player records and plan field hockey strategies on an interactive board.",
+      icon: "Swords",
+      href: "/hockey-coach",
+    },
   ];
 
   for (const mod of modules) {
