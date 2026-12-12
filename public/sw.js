@@ -1,9 +1,8 @@
 // My Ninjaa Way (MNW) Service Worker
-const CACHE_NAME = 'mnw-pwa-v4';
+const CACHE_NAME = 'mnw-pwa-v5';
 
 const PRECACHE_ASSETS = [
   '/calorie-calculator',
-  '/daily-quests',
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
   '/icons/icon-maskable-192x192.png',

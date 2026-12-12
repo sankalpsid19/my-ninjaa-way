@@ -6,14 +6,13 @@ test("fallback module catalog stays usable when Prisma cannot reach the database
 
   const modules = await getFallbackModuleStatuses(null);
 
-  assert.equal(modules.length, 4);
+  assert.equal(modules.length, 3);
   assert.deepEqual(
     modules.map((module) => ({ slug: module.slug, accessStatus: module.accessStatus })),
     [
       { slug: "calorie-calculator", accessStatus: "approved" },
       { slug: "nutrition", accessStatus: "approved" },
       { slug: "clients", accessStatus: "unauthenticated" },
-      { slug: "daily-quests", accessStatus: "unauthenticated" },
     ],
   );
 });

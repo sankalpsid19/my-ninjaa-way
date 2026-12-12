@@ -43,17 +43,6 @@ const FALLBACK_MODULES = [
     updatedAt: new Date().toISOString(),
     accessStatus: "unauthenticated" as const,
   },
-  {
-    id: "fallback-daily-quests",
-    slug: "daily-quests",
-    title: "Daily Quests",
-    description: "One quest per day, consistency heatmap, attributes, streaks & the Consistency Ladder.",
-    icon: "Swords",
-    href: "/daily-quests",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    accessStatus: "unauthenticated" as const,
-  },
 ];
 
 export async function getFallbackModuleStatuses(session: any) {
