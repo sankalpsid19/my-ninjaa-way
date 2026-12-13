@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Plus, Trash2, UserRound, X } from "lucide-react";
 import { deleteHockeyPlayer, updateHockeyPlayer } from "@/lib/actions/hockey-coach-actions";
 import type { HockeyPlayerRecord } from "@/lib/hockey/types";
+import HockeyPlayerForm from "@/components/hockey-coach/HockeyPlayerForm";
 
 const buttonClass =
   "inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50";
@@ -35,6 +36,7 @@ export default function HockeyCoachDashboard({ initialPlayers }: { initialPlayer
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [showAddForm, setShowAddForm] = useState(false);
 
   const selectedPlayer = players.find((player) => player.id === selectedPlayerId) ?? null;
 
@@ -55,6 +57,14 @@ export default function HockeyCoachDashboard({ initialPlayers }: { initialPlayer
       notes: player.notes,
     });
     setError("");
+  }
+
+  function handlePlayerCreated(player: HockeyPlayerRecord) {
+    setPlayers((current) => [player, ...current]);
+    setSelectedPlayerId(player.id);
+    setEditingPlayerId(null);
+    setShowAddForm(false);
+    setNotice("Player added to your roster.");
   }
 
   async function submitPlayer(event: FormEvent<HTMLFormElement>) {
@@ -121,9 +131,9 @@ export default function HockeyCoachDashboard({ initialPlayers }: { initialPlayer
               Manage the profiles and coaching notes for players you teach. Records are private to your account.
             </p>
           </div>
-          <Link href="/hockey-coach/players/new" className={buttonClass}>
+          <button type="button" onClick={() => setShowAddForm(true)} className={buttonClass}>
             <Plus size={17} /> Add player
-          </Link>
+          </button>
         </header>
 
         {(error || notice) && (
@@ -139,19 +149,63 @@ export default function HockeyCoachDashboard({ initialPlayers }: { initialPlayer
           </div>
         )}
 
-        {!selectedPlayer ? (
-          <section className="rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-16 text-center dark:border-zinc-700 dark:bg-zinc-900">
-            <UserRound className="mx-auto mb-3 text-zinc-400" size={34} />
-            <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">Start your player records</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-zinc-500">
-              Add a player to record their position, jersey number, and coaching notes.
-            </p>
-            <Link href="/hockey-coach/players/new" className={`${buttonClass} mt-5`}>
-              <Plus size={16} /> Add player
-            </Link>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+          <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">All players</h2>
+              <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                {players.length}
+              </span>
+            </div>
+            {players.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-zinc-300 px-4 py-8 text-center text-sm text-zinc-500 dark:border-zinc-700">
+                No players yet. Add your first player to get started.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {players.map((player) => (
+                  <li key={player.id}>
+                    <button
+                      type="button"
+                      aria-pressed={selectedPlayerId === player.id}
+                      onClick={() => choosePlayer(player.id)}
+                      className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${
+                        selectedPlayerId === player.id
+                          ? "border-blue-500 bg-blue-50 dark:bg-blue-950/30"
+                          : "border-transparent hover:border-zinc-200 hover:bg-zinc-50 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/60"
+                      }`}
+                    >
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-sm font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                        {player.jerseyNumber || <UserRound size={17} />}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold text-zinc-900 dark:text-zinc-100">{player.name}</span>
+                        <span className="mt-1 block truncate text-xs text-zinc-500 dark:text-zinc-400">
+                          {[player.position, player.team].filter(Boolean).join(" · ") || "Position and team not set"}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
-        ) : (
-          <div className="space-y-5">
+
+          {!selectedPlayer ? (
+            <section className="rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-16 text-center dark:border-zinc-700 dark:bg-zinc-900">
+              <UserRound className="mx-auto mb-3 text-zinc-400" size={34} />
+              <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">Select a player</h2>
+              <p className="mx-auto mt-2 max-w-md text-sm text-zinc-500">
+                Choose a player from your roster to view their profile and coaching details.
+              </p>
+              {players.length === 0 && (
+                <button type="button" onClick={() => setShowAddForm(true)} className={`${buttonClass} mt-5`}>
+                  <Plus size={16} /> Add player
+                </button>
+              )}
+            </section>
+          ) : (
+            <div className="space-y-5">
             <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex items-center gap-4">
@@ -167,20 +221,6 @@ export default function HockeyCoachDashboard({ initialPlayers }: { initialPlayer
                   </div>
                 </div>
                 <div className="flex flex-wrap items-end gap-2">
-                  <label className="flex flex-col gap-1 text-[11px] font-semibold text-zinc-500">
-                    Active player
-                    <select
-                      className="min-w-48 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-                      value={selectedPlayer.id}
-                      onChange={(event) => choosePlayer(event.target.value)}
-                    >
-                      {players.map((player) => (
-                        <option key={player.id} value={player.id}>
-                          {player.jerseyNumber ? `#${player.jerseyNumber} · ` : ""}{player.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
                   <button
                     type="button"
                     className="rounded-lg border border-zinc-300 px-3 py-2 text-xs font-semibold text-zinc-700 hover:border-blue-500 dark:border-zinc-700 dark:text-zinc-300"
@@ -248,15 +288,33 @@ export default function HockeyCoachDashboard({ initialPlayers }: { initialPlayer
                 </div>
               )}
 
-              {selectedPlayer.notes && (
-                <div className="mt-5 rounded-xl bg-zinc-50 px-4 py-3 dark:bg-zinc-800/60">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Coach notes</p>
-                  <p className="mt-1 whitespace-pre-wrap text-sm text-zinc-700 dark:text-zinc-300">{selectedPlayer.notes}</p>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl bg-zinc-50 px-4 py-3 dark:bg-zinc-800/60">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Jersey number</p>
+                  <p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">{selectedPlayer.jerseyNumber || "Not set"}</p>
                 </div>
-              )}
+                <div className="rounded-xl bg-zinc-50 px-4 py-3 dark:bg-zinc-800/60">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Position</p>
+                  <p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">{selectedPlayer.position || "Not set"}</p>
+                </div>
+                <div className="rounded-xl bg-zinc-50 px-4 py-3 dark:bg-zinc-800/60">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Team</p>
+                  <p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">{selectedPlayer.team || "Not set"}</p>
+                </div>
+                <div className="rounded-xl bg-zinc-50 px-4 py-3 dark:bg-zinc-800/60">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Last updated</p>
+                  <p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">{new Date(selectedPlayer.updatedAt).toISOString().slice(0, 10)}</p>
+                </div>
+                <div className="rounded-xl bg-zinc-50 px-4 py-3 dark:bg-zinc-800/60 sm:col-span-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Coach notes</p>
+                  <p className="mt-1 whitespace-pre-wrap text-sm text-zinc-700 dark:text-zinc-300">
+                    {selectedPlayer.notes || "No coach notes added."}
+                  </p>
+                </div>
+              </div>
             </section>
 
-            <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                   {selectedPlayer.tactics.length} saved {selectedPlayer.tactics.length === 1 ? "strategy" : "strategies"}
@@ -266,12 +324,55 @@ export default function HockeyCoachDashboard({ initialPlayers }: { initialPlayer
                   Open the field workspace to position players and map their movements.
                 </p>
               </div>
+              {selectedPlayer.tactics.length > 0 && (
+                <ul className="mt-4 divide-y divide-zinc-100 rounded-xl border border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
+                  {selectedPlayer.tactics.map((tactic) => (
+                    <li key={tactic.id} className="px-4 py-3">
+                      <p className="font-semibold text-zinc-900 dark:text-zinc-100">{tactic.title}</p>
+                      {tactic.description && (
+                        <p className="mt-1 whitespace-pre-wrap text-sm text-zinc-500 dark:text-zinc-400">{tactic.description}</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
               <Link
                 href={`/hockey-coach/strategy?playerId=${encodeURIComponent(selectedPlayer.id)}`}
-                className={buttonClass}
+                className={`${buttonClass} mt-4`}
               >
                 Open strategy section
               </Link>
+            </section>
+          </div>
+        )}
+        </div>
+
+        {showAddForm && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="add-player-title"
+              className="my-auto w-full max-w-2xl rounded-2xl bg-zinc-50 p-5 shadow-2xl dark:bg-zinc-900 sm:p-7"
+            >
+              <div className="mb-5 flex items-center justify-between gap-4">
+                <div>
+                  <h2 id="add-player-title" className="text-xl font-bold text-zinc-950 dark:text-zinc-50">Add a player</h2>
+                  <p className="mt-1 text-sm text-zinc-500">Create a profile for your roster.</p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close add player form"
+                  onClick={() => setShowAddForm(false)}
+                  className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-800"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <HockeyPlayerForm
+                onCancel={() => setShowAddForm(false)}
+                onPlayerCreated={handlePlayerCreated}
+              />
             </section>
           </div>
         )}

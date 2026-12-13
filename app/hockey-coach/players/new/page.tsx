@@ -1,7 +1,9 @@
-import Link from "next/link";
+import { Prisma } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { checkUserModuleAccess } from "@/lib/actions/auth-actions";
-import HockeyPlayerForm from "@/components/hockey-coach/HockeyPlayerForm";
+import { getHockeyPlayers } from "@/lib/actions/hockey-coach-actions";
+import HockeyCoachDashboard from "@/components/hockey-coach/HockeyCoachDashboard";
+import type { HockeyPlayerRecord } from "@/lib/hockey/types";
 
 export const dynamic = "force-dynamic";
 
@@ -12,28 +14,32 @@ export default async function NewHockeyPlayerPage() {
     redirect("/");
   }
 
-  return (
-    <main className="min-h-screen bg-zinc-50 px-4 py-10 font-sans dark:bg-black sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-3xl">
-        <Link
-          href="/hockey-coach"
-          className="mb-6 inline-flex items-center text-sm font-medium text-zinc-500 transition hover:text-blue-600 dark:text-zinc-400 dark:hover:text-blue-400"
-        >
-          ← Back to Hockey Coaching
-        </Link>
-        <header className="mb-7">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400">
-            Player records
+  let players: HockeyPlayerRecord[];
+  try {
+    players = await getHockeyPlayers();
+  } catch (error) {
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P1001") {
+      throw error;
+    }
+
+    console.error("Hockey Coaching could not connect to its database:", error);
+    return (
+      <main className="min-h-screen bg-zinc-50 px-4 py-16 dark:bg-black">
+        <section className="mx-auto max-w-xl rounded-2xl border border-amber-200 bg-white p-8 text-center shadow-sm dark:border-amber-900 dark:bg-zinc-900">
+          <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Player records are temporarily unavailable</h1>
+          <p className="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+            The app can&apos;t reach its database right now, so it hasn&apos;t loaded or saved any records. Check that your Neon database is active and that <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">DATABASE_URL</code> points to the correct endpoint, then try again.
           </p>
-          <h1 className="mt-2 text-3xl font-black tracking-tight text-zinc-950 dark:text-zinc-50">
-            Add a player
-          </h1>
-          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-            Create a player profile for your roster and use it in your field strategies.
-          </p>
-        </header>
-        <HockeyPlayerForm />
-      </div>
-    </main>
-  );
+          <a
+            href="/hockey-coach/players/new"
+            className="mt-6 inline-flex rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+          >
+            Try again
+          </a>
+        </section>
+      </main>
+    );
+  }
+
+  return <HockeyCoachDashboard initialPlayers={players} />;
 }

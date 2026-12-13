@@ -1,14 +1,20 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createHockeyPlayer } from "@/lib/actions/hockey-coach-actions";
+import type { HockeyPlayerRecord } from "@/lib/hockey/types";
 
 const inputClass =
   "mt-1 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100";
 
-export default function HockeyPlayerForm() {
+export default function HockeyPlayerForm({
+  onCancel,
+  onPlayerCreated,
+}: {
+  onCancel: () => void;
+  onPlayerCreated: (player: HockeyPlayerRecord) => void;
+}) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [jerseyNumber, setJerseyNumber] = useState("");
@@ -23,8 +29,8 @@ export default function HockeyPlayerForm() {
     setBusy(true);
     setError("");
     try {
-      await createHockeyPlayer({ name, jerseyNumber, position, team, notes });
-      router.push("/hockey-coach");
+      const result = await createHockeyPlayer({ name, jerseyNumber, position, team, notes });
+      onPlayerCreated(result.player);
       router.refresh();
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Unable to save player record.");
@@ -99,12 +105,14 @@ export default function HockeyPlayerForm() {
       </label>
 
       <div className="flex flex-wrap justify-end gap-3 border-t border-zinc-100 pt-5 dark:border-zinc-800">
-        <Link
-          href="/hockey-coach"
-          className="inline-flex items-center justify-center rounded-xl border border-zinc-300 px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onCancel}
+          className="inline-flex items-center justify-center rounded-xl border border-zinc-300 px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
         >
           Cancel
-        </Link>
+        </button>
         <button
           type="submit"
           disabled={busy}
