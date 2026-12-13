@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { Plus, Save, Trash2, UserRound, X } from "lucide-react";
 import {
-  createHockeyPlayer,
   deleteHockeyPlayer,
   deleteHockeyTactic,
   saveHockeyTactic,
@@ -71,13 +71,6 @@ export default function HockeyCoachDashboard({ initialPlayers }: { initialPlayer
     resetStrategy();
   }
 
-  function openCreatePlayer() {
-    setEditingPlayerId(null);
-    setPlayerForm(emptyPlayerForm);
-    setIsPlayerFormOpen(true);
-    setError("");
-  }
-
   function openEditPlayer(player: HockeyPlayerRecord) {
     setEditingPlayerId(player.id);
     setPlayerForm({
@@ -93,30 +86,24 @@ export default function HockeyCoachDashboard({ initialPlayers }: { initialPlayer
 
   async function submitPlayer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!editingPlayerId) return;
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      const result = editingPlayerId
-        ? await updateHockeyPlayer(editingPlayerId, playerForm)
-        : await createHockeyPlayer(playerForm);
+      const result = await updateHockeyPlayer(editingPlayerId, playerForm);
       if (!result.success) {
         setError(result.error);
         return;
       }
 
       const updatedPlayer = result.player;
-      setPlayers((current) => {
-        const exists = current.some((player) => player.id === updatedPlayer.id);
-        return exists
-          ? current.map((player) => player.id === updatedPlayer.id ? updatedPlayer : player)
-          : [updatedPlayer, ...current];
-      });
+      setPlayers((current) => current.map((player) => player.id === updatedPlayer.id ? updatedPlayer : player));
       setSelectedPlayerId(updatedPlayer.id);
       setIsPlayerFormOpen(false);
       setEditingPlayerId(null);
       setPlayerForm(emptyPlayerForm);
-      setNotice(editingPlayerId ? "Player record updated." : "Player added to your records.");
+      setNotice("Player record updated.");
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Unable to save player record.");
     } finally {
@@ -227,9 +214,9 @@ export default function HockeyCoachDashboard({ initialPlayers }: { initialPlayer
               Keep your players&apos; records and draw field hockey strategies. Your records are private to your account.
             </p>
           </div>
-          <button type="button" className={buttonClass} onClick={openCreatePlayer}>
+          <Link href="/hockey-coach/players/new" className={buttonClass}>
             <Plus size={17} /> Add player
-          </button>
+          </Link>
         </header>
 
         {(error || notice) && (
@@ -245,100 +232,49 @@ export default function HockeyCoachDashboard({ initialPlayers }: { initialPlayer
           </div>
         )}
 
-        <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-          <aside className="space-y-5">
-            <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-              <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-4 dark:border-zinc-800">
-                <div>
-                  <h2 className="font-bold text-zinc-900 dark:text-zinc-100">Player records</h2>
-                  <p className="mt-0.5 text-xs text-zinc-500">{players.length} player{players.length === 1 ? "" : "s"}</p>
-                </div>
-                <button type="button" aria-label="Add player" onClick={openCreatePlayer} className="rounded-lg p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/40">
-                  <Plus size={18} />
+        <div className="space-y-6">
+          {isPlayerFormOpen && (
+            <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="font-bold text-zinc-900 dark:text-zinc-100">Edit player</h2>
+                <button type="button" aria-label="Close form" onClick={() => setIsPlayerFormOpen(false)} className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                  <X size={17} />
                 </button>
               </div>
-              {players.length ? (
-                <ul className="max-h-[420px] divide-y divide-zinc-100 overflow-y-auto dark:divide-zinc-800">
-                  {players.map((player) => (
-                    <li key={player.id}>
-                      <button
-                        type="button"
-                        onClick={() => choosePlayer(player.id)}
-                        className={`flex w-full items-center gap-3 px-4 py-3 text-left transition ${
-                          selectedPlayerId === player.id
-                            ? "bg-blue-50 dark:bg-blue-950/30"
-                            : "hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
-                        }`}
-                      >
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                          {player.jerseyNumber || <UserRound size={17} />}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{player.name}</span>
-                          <span className="block truncate text-xs text-zinc-500">
-                            {[player.position, player.team].filter(Boolean).join(" · ") || "No position or team"}
-                          </span>
-                        </span>
-                        <span className="text-[11px] text-zinc-400">{player.tactics.length} plays</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="px-5 py-8 text-center">
-                  <UserRound className="mx-auto mb-2 text-zinc-400" size={24} />
-                  <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">No players yet</p>
-                  <p className="mt-1 text-xs text-zinc-500">Add a player to create their record and strategies.</p>
-                  <button type="button" className={`${buttonClass} mt-4`} onClick={openCreatePlayer}>
-                    <Plus size={15} /> Add first player
+              <form className="space-y-3" onSubmit={submitPlayer}>
+                <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+                  Player name *
+                  <input className={`${inputClass} mt-1`} required maxLength={100} value={playerForm.name} onChange={(event) => setPlayerForm({ ...playerForm, name: event.target.value })} />
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+                    Jersey number
+                    <input className={`${inputClass} mt-1`} maxLength={8} value={playerForm.jerseyNumber} onChange={(event) => setPlayerForm({ ...playerForm, jerseyNumber: event.target.value })} />
+                  </label>
+                  <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+                    Position
+                    <input className={`${inputClass} mt-1`} maxLength={50} placeholder="Forward" value={playerForm.position} onChange={(event) => setPlayerForm({ ...playerForm, position: event.target.value })} />
+                  </label>
+                </div>
+                <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+                  Team
+                  <input className={`${inputClass} mt-1`} maxLength={100} value={playerForm.team} onChange={(event) => setPlayerForm({ ...playerForm, team: event.target.value })} />
+                </label>
+                <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+                  Coach notes
+                  <textarea className={`${inputClass} mt-1 min-h-24 resize-y`} maxLength={4000} value={playerForm.notes} onChange={(event) => setPlayerForm({ ...playerForm, notes: event.target.value })} />
+                </label>
+                <div className="flex gap-2 pt-1">
+                  <button className={`${buttonClass} flex-1`} disabled={busy}>
+                    {busy ? "Saving…" : "Save changes"}
+                  </button>
+                  <button type="button" className="rounded-xl border border-zinc-300 px-3 text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-300" onClick={() => setIsPlayerFormOpen(false)}>
+                    Cancel
                   </button>
                 </div>
-              )}
+              </form>
             </section>
-
-            {isPlayerFormOpen && (
-              <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="font-bold text-zinc-900 dark:text-zinc-100">{editingPlayerId ? "Edit player" : "New player"}</h2>
-                  <button type="button" aria-label="Close form" onClick={() => setIsPlayerFormOpen(false)} className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">
-                    <X size={17} />
-                  </button>
-                </div>
-                <form className="space-y-3" onSubmit={submitPlayer}>
-                  <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400">
-                    Player name *
-                    <input className={`${inputClass} mt-1`} required maxLength={100} value={playerForm.name} onChange={(event) => setPlayerForm({ ...playerForm, name: event.target.value })} />
-                  </label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400">
-                      Jersey number
-                      <input className={`${inputClass} mt-1`} maxLength={8} value={playerForm.jerseyNumber} onChange={(event) => setPlayerForm({ ...playerForm, jerseyNumber: event.target.value })} />
-                    </label>
-                    <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400">
-                      Position
-                      <input className={`${inputClass} mt-1`} maxLength={50} placeholder="Forward" value={playerForm.position} onChange={(event) => setPlayerForm({ ...playerForm, position: event.target.value })} />
-                    </label>
-                  </div>
-                  <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400">
-                    Team
-                    <input className={`${inputClass} mt-1`} maxLength={100} value={playerForm.team} onChange={(event) => setPlayerForm({ ...playerForm, team: event.target.value })} />
-                  </label>
-                  <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400">
-                    Coach notes
-                    <textarea className={`${inputClass} mt-1 min-h-24 resize-y`} maxLength={4000} value={playerForm.notes} onChange={(event) => setPlayerForm({ ...playerForm, notes: event.target.value })} />
-                  </label>
-                  <div className="flex gap-2 pt-1">
-                    <button className={`${buttonClass} flex-1`} disabled={busy}>
-                      {busy ? "Saving…" : editingPlayerId ? "Save changes" : "Create player"}
-                    </button>
-                    <button type="button" className="rounded-xl border border-zinc-300 px-3 text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-300" onClick={() => setIsPlayerFormOpen(false)}>
-                      Cancel
-                    </button>
-                  </div>
-                </form>
-              </section>
-            )}
-          </aside>
+          )}
 
           <section className="min-w-0 space-y-5">
             {!selectedPlayer ? (
@@ -346,9 +282,9 @@ export default function HockeyCoachDashboard({ initialPlayers }: { initialPlayer
                 <UserRound className="mx-auto mb-3 text-zinc-400" size={34} />
                 <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">Start your player records</h2>
                 <p className="mx-auto mt-2 max-w-md text-sm text-zinc-500">Add a player to record their position, jersey number, coach notes, and saved field hockey strategies.</p>
-                <button type="button" className={`${buttonClass} mt-5`} onClick={openCreatePlayer}>
+                <Link href="/hockey-coach/players/new" className={`${buttonClass} mt-5`}>
                   <Plus size={16} /> Add player
-                </button>
+                </Link>
               </div>
             ) : (
               <>
@@ -367,6 +303,20 @@ export default function HockeyCoachDashboard({ initialPlayers }: { initialPlayer
                       </div>
                     </div>
                     <div className="flex gap-2">
+                      <label className="flex flex-col gap-1 text-[11px] font-semibold text-zinc-500">
+                        Active player
+                        <select
+                          className="min-w-48 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                          value={selectedPlayer.id}
+                          onChange={(event) => choosePlayer(event.target.value)}
+                        >
+                          {players.map((player) => (
+                            <option key={player.id} value={player.id}>
+                              {player.jerseyNumber ? `#${player.jerseyNumber} · ` : ""}{player.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
                       <button type="button" className="rounded-lg border border-zinc-300 px-3 py-2 text-xs font-semibold text-zinc-700 hover:border-blue-500 dark:border-zinc-700 dark:text-zinc-300" onClick={() => openEditPlayer(selectedPlayer)}>
                         Edit player
                       </button>
