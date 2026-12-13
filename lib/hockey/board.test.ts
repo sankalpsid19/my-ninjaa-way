@@ -12,6 +12,31 @@ test("accepts a field hockey board with markers and directional arrows", () => {
   );
 });
 
+test("accepts roster-linked markers and rejects incomplete player identity", () => {
+  assert.equal(
+    isHockeyBoardState({
+      markers: [{
+        id: "p1",
+        label: "12",
+        kind: "home",
+        playerId: "player-1",
+        playerName: "A Player",
+        x: 25,
+        y: 40,
+      }],
+      arrows: [],
+    }),
+    true,
+  );
+  assert.equal(
+    isHockeyBoardState({
+      markers: [{ id: "p1", label: "12", kind: "home", playerId: "player-1", x: 25, y: 40 }],
+      arrows: [],
+    }),
+    false,
+  );
+});
+
 test("rejects malformed or out-of-bounds board positions", () => {
   assert.equal(
     isHockeyBoardState({

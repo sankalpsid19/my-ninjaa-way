@@ -9,6 +9,8 @@ export interface HockeyMarker extends HockeyPoint {
   id: string;
   label: string;
   kind: HockeyMarkerKind;
+  playerId?: string;
+  playerName?: string;
 }
 
 export interface HockeyArrow {

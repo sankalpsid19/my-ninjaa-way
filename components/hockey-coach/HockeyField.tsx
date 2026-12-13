@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import type { HockeyBoardState, HockeyMarkerKind, HockeyPoint } from "@/lib/hockey/types";
+import type { HockeyBoardState, HockeyMarkerKind, HockeyPlayerRecord, HockeyPoint } from "@/lib/hockey/types";
 
 const buttonClass =
   "rounded-lg border border-zinc-300 px-3 py-2 text-xs font-semibold text-zinc-700 transition hover:border-blue-500 hover:text-blue-600 dark:border-zinc-700 dark:text-zinc-300 dark:hover:text-blue-400";
@@ -23,9 +23,11 @@ function makeId(): string {
 
 export default function HockeyField({
   board,
+  players,
   onChange,
 }: {
   board: HockeyBoardState;
+  players: Pick<HockeyPlayerRecord, "id" | "name" | "jerseyNumber" | "position" | "team">[];
   onChange: (board: HockeyBoardState) => void;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -33,11 +35,12 @@ export default function HockeyField({
   const [tool, setTool] = useState<Tool>("move");
   const [pendingArrowStart, setPendingArrowStart] = useState<HockeyPoint | null>(null);
   const [selectedObject, setSelectedObject] = useState<{ kind: "marker" | "arrow"; id: string } | null>(null);
+  const [isPlayerPickerOpen, setIsPlayerPickerOpen] = useState(false);
 
-  function addMarker(kind: HockeyMarkerKind) {
+  function addMarker(kind: Exclude<HockeyMarkerKind, "home">) {
     if (board.markers.length >= 24) return;
     const sameKind = board.markers.filter((marker) => marker.kind === kind).length;
-    const label = kind === "home" ? `H${sameKind + 1}` : kind === "opponent" ? `O${sameKind + 1}` : "B";
+    const label = kind === "opponent" ? `O${sameKind + 1}` : "B";
     const column = sameKind % 4;
     const row = Math.floor(sameKind / 4);
     onChange({
@@ -48,11 +51,48 @@ export default function HockeyField({
           id: makeId(),
           label,
           kind,
-          x: kind === "home" ? 30 + column * 7 : kind === "opponent" ? 70 - column * 7 : 50,
+          x: kind === "opponent" ? 70 - column * 7 : 50,
           y: 30 + row * 9,
         },
       ],
     });
+  }
+
+  function addPlayer(player: (typeof players)[number]) {
+    if (
+      board.markers.length >= 24 ||
+      board.markers.some((marker) => marker.kind === "home" && marker.playerId === player.id)
+    ) {
+      return;
+    }
+
+    const sameKind = board.markers.filter((marker) => marker.kind === "home").length;
+    const initials = player.name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase();
+    const label = player.jerseyNumber?.trim() || initials || "?";
+    const column = sameKind % 4;
+    const row = Math.floor(sameKind / 4);
+    onChange({
+      ...board,
+      markers: [
+        ...board.markers,
+        {
+          id: makeId(),
+          label,
+          kind: "home",
+          playerId: player.id,
+          playerName: player.name,
+          x: 30 + column * 7,
+          y: 30 + row * 9,
+        },
+      ],
+    });
+    setIsPlayerPickerOpen(false);
   }
 
   function handleFieldPointerDown(event: ReactPointerEvent<SVGSVGElement>) {
@@ -116,6 +156,7 @@ export default function HockeyField({
   const markerById = selectedObject?.kind === "marker"
     ? board.markers.find((marker) => marker.id === selectedObject.id)
     : undefined;
+  const labelPlayerById = (id: string) => players.find((player) => player.id === id);
 
   return (
     <div className="space-y-3">
@@ -142,7 +183,13 @@ export default function HockeyField({
           Draw arrow
         </button>
         <span className="mx-1 hidden h-6 border-l border-zinc-200 sm:inline dark:border-zinc-700" />
-        <button type="button" className={buttonClass} disabled={board.markers.length >= 24} onClick={() => addMarker("home")}>
+        <button
+          type="button"
+          className={buttonClass}
+          disabled={board.markers.length >= 24 || players.length === 0}
+          aria-expanded={isPlayerPickerOpen}
+          onClick={() => setIsPlayerPickerOpen((open) => !open)}
+        >
           + Your player
         </button>
         <button type="button" className={buttonClass} disabled={board.markers.length >= 24} onClick={() => addMarker("opponent")}>
@@ -163,13 +210,52 @@ export default function HockeyField({
         )}
       </div>
 
+      {isPlayerPickerOpen && (
+        <div className="max-w-md rounded-xl border border-zinc-200 bg-white p-3 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <p className="text-xs font-bold text-zinc-800 dark:text-zinc-200">Choose a player from your roster</p>
+            <button type="button" onClick={() => setIsPlayerPickerOpen(false)} className="text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
+              Close
+            </button>
+          </div>
+          <ul className="max-h-48 space-y-1 overflow-y-auto">
+            {players.map((player) => {
+              const isOnField = board.markers.some(
+                (marker) => marker.kind === "home" && marker.playerId === player.id,
+              );
+              return (
+                <li key={player.id}>
+                  <button
+                    type="button"
+                    disabled={isOnField || board.markers.length >= 24}
+                    onClick={() => addPlayer(player)}
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-blue-950/30"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
+                      {player.jerseyNumber || player.name.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">{player.name}</span>
+                      <span className="block truncate text-[11px] text-zinc-500">
+                        {[player.position, player.team].filter(Boolean).join(" · ") || "Position not set"}
+                      </span>
+                    </span>
+                    {isOnField && <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">On field</span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
       <p className="text-xs text-zinc-500 dark:text-zinc-400">
         {tool === "arrow"
           ? pendingArrowStart
             ? "Select the arrow destination."
             : "Select two points on the field to draw an arrow."
           : markerById
-            ? `Selected ${markerById.label}. Drag it to move, or remove it.`
+            ? `Selected ${labelPlayerById(markerById.playerId ?? "")?.name ?? markerById.playerName ?? markerById.label}. Drag it to move, or remove it.`
             : "Drag markers to position them. Select an arrow to remove it."}
       </p>
 
@@ -240,6 +326,15 @@ export default function HockeyField({
             const fill = marker.kind === "home" ? "#2563eb" : marker.kind === "opponent" ? "#dc2626" : "#facc15";
             const textFill = marker.kind === "ball" ? "#422006" : "#fff";
             const selected = selectedObject?.kind === "marker" && selectedObject.id === marker.id;
+            const rosterPlayer = labelPlayerById(marker.playerId ?? "");
+            const playerName = rosterPlayer?.name ?? marker.playerName;
+            const playerLabel = rosterPlayer?.jerseyNumber?.trim() || marker.label;
+            const playerLabelWidth = Math.min(180, Math.max(64, (playerName?.length ?? 0) * 7 + 16));
+            const playerLabelX = Math.max(
+              -marker.x * 10 + 4,
+              Math.min(1000 - marker.x * 10 - playerLabelWidth - 4, -playerLabelWidth / 2),
+            );
+            const playerLabelY = marker.y > 88 ? -30 : 24;
             return (
               <g
                 key={marker.id}
@@ -253,6 +348,7 @@ export default function HockeyField({
               >
                 {selected && <circle r="26" fill="none" stroke="white" strokeWidth="3" strokeDasharray="4 4" />}
                 <circle r="20" fill={fill} stroke="white" strokeWidth="3" />
+                <title>{playerName ? `${playerName} · ${playerLabel}` : marker.label}</title>
                 <text
                   textAnchor="middle"
                   dominantBaseline="central"
@@ -261,8 +357,34 @@ export default function HockeyField({
                   fontWeight="700"
                   pointerEvents="none"
                 >
-                  {marker.label}
+                  {playerLabel}
                 </text>
+                {marker.kind === "home" && playerName && (
+                  <g pointerEvents="none">
+                    <rect
+                      x={playerLabelX}
+                      y={playerLabelY}
+                      width={playerLabelWidth}
+                      height="19"
+                      rx="7"
+                      fill="rgba(9,9,11,0.9)"
+                      stroke="rgba(255,255,255,0.75)"
+                      strokeWidth="1"
+                    />
+                    <text
+                      x={playerLabelX + playerLabelWidth / 2}
+                      y={playerLabelY + 13}
+                      textAnchor="middle"
+                      fill="white"
+                      fontSize="10"
+                      fontWeight="700"
+                      textLength={playerLabelWidth - 10}
+                      lengthAdjust="spacingAndGlyphs"
+                    >
+                      {playerName}
+                    </text>
+                  </g>
+                )}
               </g>
             );
           })}

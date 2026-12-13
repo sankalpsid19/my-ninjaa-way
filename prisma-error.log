@@ -106,3 +106,39 @@ Can't reach database server at ep-steep-river-a1bktcbq-pooler.ap-southeast-1.aws
     at async getClients (/Users/sankalpsid/my/coding/my-ninjaa-way/.next/dev/server/chunks/ssr/[root-of-the-server]__176e95b3._.js:203:25)
     at async ClientsPage (/Users/sankalpsid/my/coding/my-ninjaa-way/.next/dev/server/chunks/ssr/[root-of-the-server]__bdf46fa1._.js:176:21)
 
+TIMESTAMP: 2026-12-12T14:14:37.227Z
+ERROR: PrismaClientKnownRequestError: 
+Invalid `__TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["prisma"].client.findMany()` invocation in
+/Users/sankalpsid/my/coding/my-ninjaa-way/.next/dev/server/chunks/ssr/[root-of-the-server]__176e95b3._.js:203:158
+
+  200 async function getClients(query) {
+  201     if (!await isAdmin()) return [];
+  202     try {
+→ 203         const clients = await __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["prisma"].client.findMany(
+Database `neondb` does not exist on the database server
+    at vn.handleRequestError (/Users/sankalpsid/my/coding/my-ninjaa-way/node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+react-dom@19.2.7_@types+react@19.2.18__@type_79508783f3f5bb0390ad542186e00a25/node_modules/@prisma/client/runtime/client.js:65:8643)
+    at vn.handleAndLogRequestError (/Users/sankalpsid/my/coding/my-ninjaa-way/node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+react-dom@19.2.7_@types+react@19.2.18__@type_79508783f3f5bb0390ad542186e00a25/node_modules/@prisma/client/runtime/client.js:65:7932)
+    at vn.request (/Users/sankalpsid/my/coding/my-ninjaa-way/node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+react-dom@19.2.7_@types+react@19.2.18__@type_79508783f3f5bb0390ad542186e00a25/node_modules/@prisma/client/runtime/client.js:65:7639)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/Users/sankalpsid/my/coding/my-ninjaa-way/node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+react-dom@19.2.7_@types+react@19.2.18__@type_79508783f3f5bb0390ad542186e00a25/node_modules/@prisma/client/runtime/client.js:99:6935)
+    at async getClients (/Users/sankalpsid/my/coding/my-ninjaa-way/.next/dev/server/chunks/ssr/[root-of-the-server]__176e95b3._.js:203:25)
+    at async ClientsPage (/Users/sankalpsid/my/coding/my-ninjaa-way/.next/dev/server/chunks/ssr/[root-of-the-server]__bdf46fa1._.js:176:21)
+
+TIMESTAMP: 2026-12-12T14:15:22.827Z
+ERROR: PrismaClientKnownRequestError: 
+Invalid `__TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["prisma"].client.findMany()` invocation in
+/Users/sankalpsid/my/coding/my-ninjaa-way/.next/dev/server/chunks/ssr/[root-of-the-server]__176e95b3._.js:203:158
+
+  200 async function getClients(query) {
+  201     if (!await isAdmin()) return [];
+  202     try {
+→ 203         const clients = await __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$prisma$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["prisma"].client.findMany(
+Database `neondb` does not exist on the database server
+    at vn.handleRequestError (/Users/sankalpsid/my/coding/my-ninjaa-way/node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+react-dom@19.2.7_@types+react@19.2.18__@type_79508783f3f5bb0390ad542186e00a25/node_modules/@prisma/client/runtime/client.js:65:8643)
+    at vn.handleAndLogRequestError (/Users/sankalpsid/my/coding/my-ninjaa-way/node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+react-dom@19.2.7_@types+react@19.2.18__@type_79508783f3f5bb0390ad542186e00a25/node_modules/@prisma/client/runtime/client.js:65:7932)
+    at vn.request (/Users/sankalpsid/my/coding/my-ninjaa-way/node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+react-dom@19.2.7_@types+react@19.2.18__@type_79508783f3f5bb0390ad542186e00a25/node_modules/@prisma/client/runtime/client.js:65:7639)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/Users/sankalpsid/my/coding/my-ninjaa-way/node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+react-dom@19.2.7_@types+react@19.2.18__@type_79508783f3f5bb0390ad542186e00a25/node_modules/@prisma/client/runtime/client.js:99:6935)
+    at async getClients (/Users/sankalpsid/my/coding/my-ninjaa-way/.next/dev/server/chunks/ssr/[root-of-the-server]__176e95b3._.js:203:25)
+    at async ClientsPage (/Users/sankalpsid/my/coding/my-ninjaa-way/.next/dev/server/chunks/ssr/[root-of-the-server]__bdf46fa1._.js:176:21)
+

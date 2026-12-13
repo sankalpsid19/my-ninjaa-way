@@ -82,6 +82,9 @@ function toPrismaBoard(board: HockeyBoardState): Prisma.InputJsonObject {
     kind: marker.kind,
     x: marker.x,
     y: marker.y,
+    ...(marker.playerId && marker.playerName
+      ? { playerId: marker.playerId, playerName: marker.playerName }
+      : {}),
   }));
   const arrows: Prisma.InputJsonObject[] = board.arrows.map((arrow) => ({
     id: arrow.id,

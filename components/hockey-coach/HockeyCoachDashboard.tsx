@@ -405,7 +405,7 @@ export default function HockeyCoachDashboard({ initialPlayers }: { initialPlayer
                           <input className={`${inputClass} mt-1`} maxLength={2000} placeholder="What should the team focus on?" value={strategyDescription} onChange={(event) => setStrategyDescription(event.target.value)} />
                         </label>
                       </div>
-                      <HockeyField board={board} onChange={setBoard} />
+                      <HockeyField board={board} players={players} onChange={setBoard} />
                       <div className="flex justify-end">
                         <button className={buttonClass} disabled={busy}>
                           <Save size={16} /> {busy ? "Saving…" : selectedTactic ? "Save changes" : "Save strategy"}

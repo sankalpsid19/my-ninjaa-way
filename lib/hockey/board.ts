@@ -43,6 +43,10 @@ export function isHockeyBoardState(value: unknown): value is HockeyBoardState {
       marker.label.length > 0 &&
       marker.label.length <= 12 &&
       isMarkerKind(marker.kind) &&
+      (marker.playerId === undefined || isId(marker.playerId)) &&
+      (marker.playerName === undefined ||
+        (typeof marker.playerName === "string" && marker.playerName.length > 0 && marker.playerName.length <= 100)) &&
+      (marker.playerId === undefined || typeof marker.playerName === "string") &&
       isPoint(marker),
   );
 
