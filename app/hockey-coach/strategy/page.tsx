@@ -1,29 +1,23 @@
 import { Prisma } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { checkUserModuleAccess } from "@/lib/actions/auth-actions";
-import { getHockeyPlayers } from "@/lib/actions/hockey-coach-actions";
+import { getHockeyPlayers, getHockeyStrategies } from "@/lib/actions/hockey-coach-actions";
 import HockeyStrategyDashboard from "@/components/hockey-coach/HockeyStrategyDashboard";
-import type { HockeyPlayerRecord } from "@/lib/hockey/types";
+import type { HockeyPlayerRecord, HockeyTacticRecord } from "@/lib/hockey/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function HockeyStrategyPage({
-  searchParams,
-}: {
-  searchParams?: Promise<{ playerId?: string | string[] }>;
-}) {
+export default async function HockeyStrategyPage() {
   const access = await checkUserModuleAccess("hockey-coach");
   if (!access.authorized) {
     if (access.reason === "unauthenticated") redirect("/login");
     redirect("/");
   }
 
-  const params = await searchParams;
-  const requestedPlayerId = typeof params?.playerId === "string" ? params.playerId : null;
-
   let players: HockeyPlayerRecord[];
+  let strategies: HockeyTacticRecord[];
   try {
-    players = await getHockeyPlayers();
+    [players, strategies] = await Promise.all([getHockeyPlayers(), getHockeyStrategies()]);
   } catch (error) {
     if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P1001") {
       throw error;
@@ -48,14 +42,10 @@ export default async function HockeyStrategyPage({
     );
   }
 
-  const selectedPlayerId = players.some((player) => player.id === requestedPlayerId)
-    ? requestedPlayerId
-    : null;
-
   return (
     <HockeyStrategyDashboard
       initialPlayers={players}
-      initialSelectedPlayerId={selectedPlayerId}
+      initialStrategies={strategies}
     />
   );
 }

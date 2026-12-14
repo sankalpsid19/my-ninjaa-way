@@ -1,11 +1,12 @@
 "use client";
 
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { ArrowUpRight, CircleDot, Move, Shield, Trash2, Users } from "lucide-react";
 import type { HockeyBoardState, HockeyMarkerKind, HockeyPlayerRecord, HockeyPoint } from "@/lib/hockey/types";
 
 const buttonClass =
-  "rounded-lg border border-zinc-300 px-3 py-2 text-xs font-semibold text-zinc-700 transition hover:border-blue-500 hover:text-blue-600 dark:border-zinc-700 dark:text-zinc-300 dark:hover:text-blue-400";
-const activeButtonClass = "border-blue-600 bg-blue-600 text-white hover:bg-blue-700 hover:text-white";
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-blue-800 dark:hover:bg-blue-950/30 dark:hover:text-blue-300";
+const activeButtonClass = "border-blue-600 bg-blue-600 text-white hover:border-blue-700 hover:bg-blue-700 hover:text-white dark:border-blue-500 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-700";
 
 type Tool = "move" | "arrow";
 
@@ -160,54 +161,59 @@ export default function HockeyField({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className={`${buttonClass} ${tool === "move" ? activeButtonClass : ""}`}
-          onClick={() => {
-            setTool("move");
-            setPendingArrowStart(null);
-          }}
-        >
-          Move / select
-        </button>
-        <button
-          type="button"
-          className={`${buttonClass} ${tool === "arrow" ? activeButtonClass : ""}`}
-          onClick={() => {
-            setTool("arrow");
-            setPendingArrowStart(null);
-            setSelectedObject(null);
-          }}
-        >
-          Draw arrow
-        </button>
-        <span className="mx-1 hidden h-6 border-l border-zinc-200 sm:inline dark:border-zinc-700" />
-        <button
-          type="button"
-          className={buttonClass}
-          disabled={board.markers.length >= 24 || players.length === 0}
-          aria-expanded={isPlayerPickerOpen}
-          onClick={() => setIsPlayerPickerOpen((open) => !open)}
-        >
-          + Your player
-        </button>
-        <button type="button" className={buttonClass} disabled={board.markers.length >= 24} onClick={() => addMarker("opponent")}>
-          + Opponent
-        </button>
-        <button
-          type="button"
-          className={buttonClass}
-          disabled={board.markers.length >= 24 || board.markers.some((marker) => marker.kind === "ball")}
-          onClick={() => addMarker("ball")}
-        >
-          + Ball
-        </button>
-        {selectedObject && (
-          <button type="button" className={`${buttonClass} border-red-300 text-red-600`} onClick={deleteSelectedObject}>
-            Remove selected
+      <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950/50 sm:flex-row sm:items-center sm:justify-between">
+        <div role="group" aria-label="Field editing tools" className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            aria-pressed={tool === "move"}
+            className={`${buttonClass} ${tool === "move" ? activeButtonClass : ""}`}
+            onClick={() => {
+              setTool("move");
+              setPendingArrowStart(null);
+            }}
+          >
+            <Move size={15} /> Select & move
           </button>
-        )}
+          <button
+            type="button"
+            aria-pressed={tool === "arrow"}
+            className={`${buttonClass} ${tool === "arrow" ? activeButtonClass : ""}`}
+            onClick={() => {
+              setTool("arrow");
+              setPendingArrowStart(null);
+              setSelectedObject(null);
+            }}
+          >
+            <ArrowUpRight size={15} /> Draw movement
+          </button>
+        </div>
+        <div role="group" aria-label="Add to field" className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={buttonClass}
+            disabled={board.markers.length >= 24 || players.length === 0}
+            aria-expanded={isPlayerPickerOpen}
+            onClick={() => setIsPlayerPickerOpen((open) => !open)}
+          >
+            <Users size={15} /> Add player
+          </button>
+          <button type="button" className={buttonClass} disabled={board.markers.length >= 24} onClick={() => addMarker("opponent")}>
+            <Shield size={15} /> Opponent
+          </button>
+          <button
+            type="button"
+            className={buttonClass}
+            disabled={board.markers.length >= 24 || board.markers.some((marker) => marker.kind === "ball")}
+            onClick={() => addMarker("ball")}
+          >
+            <CircleDot size={15} /> Ball
+          </button>
+          {selectedObject && (
+            <button type="button" className={`${buttonClass} border-red-200 text-red-600 hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-red-900 dark:hover:bg-red-950/40`} onClick={deleteSelectedObject}>
+              <Trash2 size={15} /> Remove
+            </button>
+          )}
+        </div>
       </div>
 
       {isPlayerPickerOpen && (
@@ -249,17 +255,17 @@ export default function HockeyField({
         </div>
       )}
 
-      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+      <p role="status" aria-live="polite" className="rounded-lg bg-blue-50 px-3 py-2 text-xs leading-5 text-blue-800 dark:bg-blue-950/40 dark:text-blue-200">
         {tool === "arrow"
           ? pendingArrowStart
-            ? "Select the arrow destination."
-            : "Select two points on the field to draw an arrow."
+            ? "Arrow started — select a destination point on the field."
+            : "Draw movement is active — select two points on the field."
           : markerById
-            ? `Selected ${labelPlayerById(markerById.playerId ?? "")?.name ?? markerById.playerName ?? markerById.label}. Drag it to move, or remove it.`
-            : "Drag markers to position them. Select an arrow to remove it."}
+            ? `Selected ${labelPlayerById(markerById.playerId ?? "")?.name ?? markerById.playerName ?? markerById.label}. Drag to move, or remove the selection.`
+            : "Select & move is active — drag players to reposition them. Select a movement arrow to remove it."}
       </p>
 
-      <div className="overflow-hidden rounded-2xl border border-zinc-300 bg-emerald-800 shadow-inner dark:border-zinc-700">
+      <div className="overflow-hidden rounded-2xl border border-emerald-900/20 bg-emerald-800 shadow-[0_12px_30px_-18px_rgba(4,120,87,0.65)] dark:border-zinc-700">
         <svg
           ref={svgRef}
           viewBox="0 0 1000 600"
@@ -390,10 +396,10 @@ export default function HockeyField({
           })}
         </svg>
       </div>
-      <div className="flex flex-wrap gap-4 text-xs text-zinc-500 dark:text-zinc-400">
-        <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-blue-600" /> Your team</span>
-        <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-red-600" /> Opponent</span>
-        <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-yellow-400" /> Ball / movement</span>
+      <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-500 dark:text-zinc-400">
+        <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-blue-600" />Your team</span>
+        <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-red-600" />Opponent</span>
+        <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-yellow-400" />Ball / movement</span>
       </div>
     </div>
   );

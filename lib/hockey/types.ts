@@ -40,5 +40,4 @@ export interface HockeyPlayerRecord {
   team: string | null;
   notes: string;
   updatedAt: string;
-  tactics: HockeyTacticRecord[];
 }

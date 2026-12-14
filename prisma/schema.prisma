@@ -67,6 +67,7 @@ model User {
   favoriteFoods       FavoriteFood[]
   savedMeals          SavedMeal[]
   hockeyPlayers       HockeyPlayer[]
+  hockeyTactics       HockeyTactic[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 }
@@ -232,7 +233,6 @@ model HockeyPlayer {
   position     String?
   team         String?
   notes        String         @default("")
-  tactics      HockeyTactic[]
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 
@@ -240,15 +240,15 @@ model HockeyPlayer {
 }
 
 model HockeyTactic {
-  id          String       @id @default(uuid())
-  playerId    String
-  player      HockeyPlayer @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  id          String   @id @default(uuid())
+  coachId     String
+  coach       User     @relation(fields: [coachId], references: [id], onDelete: Cascade)
   title       String
-  description String       @default("")
+  description String   @default("")
   board       Json
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  @@index([playerId, updatedAt])
+  @@index([coachId, updatedAt])
 }
 

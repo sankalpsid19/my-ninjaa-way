@@ -102,13 +102,6 @@ function toPlayerRecord(player: {
   team: string | null;
   notes: string;
   updatedAt: Date;
-  tactics: {
-    id: string;
-    title: string;
-    description: string;
-    board: Prisma.JsonValue;
-    updatedAt: Date;
-  }[];
 }): HockeyPlayerRecord {
   return {
     id: player.id,
@@ -118,7 +111,6 @@ function toPlayerRecord(player: {
     team: player.team,
     notes: player.notes,
     updatedAt: player.updatedAt.toISOString(),
-    tactics: player.tactics.map(toTacticRecord),
   };
 }
 
@@ -126,12 +118,18 @@ export async function getHockeyPlayers(): Promise<HockeyPlayerRecord[]> {
   const coachId = await requireCoachId();
   const players = await prisma.hockeyPlayer.findMany({
     where: { coachId },
-    include: {
-      tactics: { orderBy: { updatedAt: "desc" } },
-    },
     orderBy: [{ updatedAt: "desc" }, { name: "asc" }],
   });
   return players.map(toPlayerRecord);
+}
+
+export async function getHockeyStrategies(): Promise<HockeyTacticRecord[]> {
+  const coachId = await requireCoachId();
+  const tactics = await prisma.hockeyTactic.findMany({
+    where: { coachId },
+    orderBy: [{ updatedAt: "desc" }, { title: "asc" }],
+  });
+  return tactics.map(toTacticRecord);
 }
 
 export async function createHockeyPlayer(input: {
@@ -144,7 +142,6 @@ export async function createHockeyPlayer(input: {
   const coachId = await requireCoachId();
   const player = await prisma.hockeyPlayer.create({
     data: { ...normalizePlayerInput(input), coachId },
-    include: { tactics: true },
   });
   revalidatePath(HOCKEY_COACH_PATH);
   return { success: true as const, player: toPlayerRecord(player) };
@@ -171,7 +168,6 @@ export async function updateHockeyPlayer(
 
   const player = await prisma.hockeyPlayer.findFirstOrThrow({
     where: { id, coachId },
-    include: { tactics: { orderBy: { updatedAt: "desc" } } },
   });
   revalidatePath(HOCKEY_COACH_PATH);
   return { success: true as const, player: toPlayerRecord(player) };
@@ -189,7 +185,6 @@ export async function deleteHockeyPlayer(id: string) {
 
 export async function saveHockeyTactic(input: {
   id?: string;
-  playerId: string;
   title: string;
   description?: string;
   board: HockeyBoardState;
@@ -207,14 +202,6 @@ export async function saveHockeyTactic(input: {
     throw new Error("The field diagram contains invalid or too many markers.");
   }
 
-  const player = await prisma.hockeyPlayer.findFirst({
-    where: { id: input.playerId, coachId },
-    select: { id: true },
-  });
-  if (!player) {
-    return { success: false as const, error: "Player not found in your coaching records." };
-  }
-
   const data = {
     title,
     description,
@@ -222,40 +209,33 @@ export async function saveHockeyTactic(input: {
   };
   const tactic = input.id
     ? await prisma.hockeyTactic.updateMany({
-        where: { id: input.id, playerId: player.id },
+        where: { id: input.id, coachId },
         data,
       }).then(async (result) => {
         if (result.count !== 1) {
           return null;
         }
-        return prisma.hockeyTactic.findUniqueOrThrow({ where: { id: input.id } });
+        return prisma.hockeyTactic.findFirstOrThrow({ where: { id: input.id, coachId } });
       })
     : await prisma.hockeyTactic.create({
-        data: { ...data, playerId: player.id },
+        data: { ...data, coachId },
       });
 
   if (!tactic) {
-    return { success: false as const, error: "Strategy not found for this player." };
+    return { success: false as const, error: "Strategy not found in your coaching records." };
   }
 
   revalidatePath(HOCKEY_COACH_PATH);
   return { success: true as const, tactic: toTacticRecord(tactic) };
 }
 
-export async function deleteHockeyTactic(id: string, playerId: string) {
+export async function deleteHockeyTactic(id: string) {
   const coachId = await requireCoachId();
-  const player = await prisma.hockeyPlayer.findFirst({
-    where: { id: playerId, coachId },
-    select: { id: true },
-  });
-  if (!player) {
-    return { success: false as const, error: "Player not found in your coaching records." };
-  }
   const result = await prisma.hockeyTactic.deleteMany({
-    where: { id, playerId: player.id },
+    where: { id, coachId },
   });
   if (result.count !== 1) {
-    return { success: false as const, error: "Strategy not found for this player." };
+    return { success: false as const, error: "Strategy not found in your coaching records." };
   }
   revalidatePath(HOCKEY_COACH_PATH);
   return { success: true as const };
